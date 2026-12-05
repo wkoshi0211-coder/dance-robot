@@ -1,6 +1,9 @@
 const $=id=>document.getElementById(id);
 const kinds={grid:['四角','robot-grid-original-excerpt.wav',100],dots:['水玉','robot-dots-revised-excerpt.wav',104],zigzag:['ギザギザ','robot-zigzag-original-excerpt.wav',100],wheels:['車輪','robot-wheels-aces-high-original-excerpt.wav',102]};
 const assets='./';
+const columns=5,rows=5,pageSize=columns*rows;
+const slotHeight=.145;
+const slot=(index)=>({x:(index%columns+.5)/columns,y:.026+Math.floor(index/columns)*slotHeight});
 const printSrc=type=>assets+'robot-'+type+'-joints.png';
 const loadedImage=src=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;img.src=src;});
 const surface=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -9,7 +12,7 @@ let audio,db,room,page=0,works=[],rooms=[],active=null,pending=null,photo,type,c
 const cache=new Map();
 const say=message=>$('status').textContent=message;
 const ctx=$('dance').getContext('2d');
-const pageCount=()=>Math.max(1,Math.ceil(works.length/15));
+const pageCount=()=>Math.max(1,Math.ceil(works.length/pageSize));
 function unlock(){
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)return;
@@ -73,7 +76,7 @@ $('remove').onclick=async()=>{
   try{await query('works','readwrite',s=>s.delete(latest.id));works.pop();cache.delete(latest.id);page=Math.min(page,pageCount()-1);say('最後に追加した作品を削除しました。');}
   catch{say('削除できませんでした。');}finally{busy=false;update();warmVisible();}
 };
-const shown=()=>works.slice(page*15,page*15+15);
+const shown=()=>works.slice(page*pageSize,(page+1)*pageSize);
 function update(){
   $('capture').disabled=busy||!db||!room||!!pending;
   $('remove').disabled=busy||!works.length||!!active;
@@ -85,8 +88,8 @@ function update(){
     const button=document.createElement('button');
     button.type='button';button.setAttribute('aria-label',kinds[work.type][0]+'ロボットを踊らせる');
     button.hidden=work.id===active?.work.id;
-    const row=Math.floor(i/5),col=i%5;
-    Object.assign(button.style,{left:(3+col*19)+'%',top:(5+row*17)+'%',width:'18%',height:'17%'});
+    const {x,y}=slot(i);
+    Object.assign(button.style,{left:((x-.5/columns)*100)+'%',top:(y*100)+'%',width:(100/columns)+'%',height:(slotHeight*100)+'%'});
     button.onclick=()=>play(work);
     return button;
   }));
@@ -123,7 +126,7 @@ function play(work){
   const [,,bpm]=kinds[work.type],solo={work,start:performance.now(),duration:16*60000/bpm};
   active=solo;
   const index=works.findIndex(item=>item.id===work.id);
-  if(index>=0)page=Math.floor(index/15);
+  if(index>=0)page=Math.floor(index/pageSize);
   update();warmVisible();say('');
   audioBuffers[work.type]?.then(buffer=>{
     if(!buffer||active!==solo||audio.state!=='running')return;
@@ -180,10 +183,11 @@ function frame(now){
   shown().forEach((work,i)=>{
     const layers=cache.get(work.id);
     if(!Array.isArray(layers)||work===active?.work)return;
-    const row=Math.floor(i/5),col=i%5,x=w*(.12+col*.19),base=h*(.22+row*.17);
+    const {x:slotX,y:slotY}=slot(i),col=i%columns;
+    const x=w*slotX,base=h*(slotY+slotHeight-.012);
     ellipse(x,base,Math.min(w*.054,50),h*.018,'#131b3e');
     const phase=active?(now-active.start)/(120000/kinds[active.work.type][2]):now/2250;
-    renderRobot(work,layers,x,base,Math.min(w*.13,h*.165),phase+i*.13,false,i);
+    renderRobot(work,layers,x,base,Math.min(w*.13,h*(slotHeight-.024)),phase+i*.13,false,i);
   });
   if(active){
     const layers=cache.get(active.work.id);
@@ -287,6 +291,7 @@ async function start(){
   requestAnimationFrame(frame);
 }
 start();
+
 
 
 
