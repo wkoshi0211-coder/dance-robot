@@ -191,7 +191,8 @@ function frame(now){
     const layers=cache.get(active.work.id);
     if(Array.isArray(layers)){
       const time=now-active.start,phase=time/(240000/kinds[active.work.type][2]);
-      renderRobot(active.work,layers,w*.5,h*.84,Math.min(w*.46,h*.50),time>active.duration-340?4:phase,true,0);
+      const soloHeight=Math.min(w*.57,h*.70);
+      renderRobot(active.work,layers,w*.5,h*.84,soloHeight,time>active.duration-340?4:phase,true,0);
     }
   }
   requestAnimationFrame(frame);
@@ -288,5 +289,6 @@ async function start(){
   requestAnimationFrame(frame);
 }
 start();
+
 
 
