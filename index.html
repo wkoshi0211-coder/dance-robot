@@ -4,7 +4,8 @@
 <footer><button id="prev" disabled>まえ</button><span id="pages"></span><button id="next" disabled>つぎ</button><p id="status" role="status">準備中…</p></footer></main>
 <dialog id="import"><form method="dialog"><button class="close" aria-label="閉じる">×</button></form><h2>ロボットを追加</h2><p id="instructions"></p><div id="types"></div><div id="pick" hidden><label class="button primary">📷 写真を撮る<input id="camera" type="file" accept="image/*" capture="environment"></label><label class="button">写真から選ぶ<input id="album" type="file" accept="image/*"></label></div><div id="align" hidden><canvas id="photo" aria-label="台紙の四隅を指定"></canvas><div class="actions"><button id="reset-corners">四隅を選び直す</button><button id="check" class="primary">確認へ</button></div></div><div id="confirm" hidden><canvas id="preview" aria-label="取り込むロボットの見本"></canvas><div class="actions"><button id="back">位置を調整</button><button id="retake">撮り直す</button><button id="add" class="primary">この写真で追加</button></div></div><p id="photo-error" role="alert"></p></dialog>
 <dialog id="question"><form method="dialog"><h2 id="question-title"></h2><p id="question-text"></p><input id="room-name" maxlength="35" placeholder="ステージ名（任意）"><div class="actions"><button value="cancel">もどる</button><button value="ok" class="primary" id="question-ok">決定</button></div></form></dialog>
-<script type="module" src="app.js?v=25-per-stage"></script></body></html>
+<script type="module" src="app.js?v=even-stage-grid"></script></body></html>
+
 
 
 

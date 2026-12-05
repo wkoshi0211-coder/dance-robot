@@ -2,8 +2,8 @@ const $=id=>document.getElementById(id);
 const kinds={grid:['四角','robot-grid-original-excerpt.wav',100],dots:['水玉','robot-dots-revised-excerpt.wav',104],zigzag:['ギザギザ','robot-zigzag-original-excerpt.wav',100],wheels:['車輪','robot-wheels-aces-high-original-excerpt.wav',102]};
 const assets='./';
 const columns=5,rows=5,pageSize=columns*rows;
-const slotHeight=.145;
-const slot=(index)=>({x:(index%columns+.5)/columns,y:.026+Math.floor(index/columns)*slotHeight});
+const slotHeight=1/rows;
+const slot=(index)=>({x:(index%columns+.5)/columns,y:Math.floor(index/columns)*slotHeight});
 const printSrc=type=>assets+'robot-'+type+'-joints.png';
 const loadedImage=src=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;img.src=src;});
 const surface=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -184,10 +184,10 @@ function frame(now){
     const layers=cache.get(work.id);
     if(!Array.isArray(layers)||work===active?.work)return;
     const {x:slotX,y:slotY}=slot(i),col=i%columns;
-    const x=w*slotX,base=h*(slotY+slotHeight-.012);
+    const x=w*slotX,base=h*(slotY+slotHeight*.945);
     ellipse(x,base,Math.min(w*.054,50),h*.018,'#131b3e');
     const phase=active?(now-active.start)/(120000/kinds[active.work.type][2]):now/2250;
-    renderRobot(work,layers,x,base,Math.min(w*.13,h*(slotHeight-.024)),phase+i*.13,false,i);
+    renderRobot(work,layers,x,base,Math.min(w/columns*.90,h*slotHeight*.85),phase+i*.13,false,i);
   });
   if(active){
     const layers=cache.get(active.work.id);
@@ -291,6 +291,7 @@ async function start(){
   requestAnimationFrame(frame);
 }
 start();
+
 
 
 
