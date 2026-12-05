@@ -81,8 +81,6 @@ function update(){
   $('pages').textContent=pageCount()>1?(page+1)+' / '+pageCount():'';
   $('prev').hidden=$('next').hidden=pageCount()===1;
   $('empty').hidden=!!works.length;
-  $('solo-label').hidden=!active;
-  if(active)$('solo-label').textContent=kinds[active.work.type][0]+'ロボットが ダンス中';
   $('targets').replaceChildren(...shown().map((work,i)=>{
     const button=document.createElement('button');
     button.type='button';button.setAttribute('aria-label',kinds[work.type][0]+'ロボットを踊らせる');
