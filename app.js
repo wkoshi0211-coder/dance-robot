@@ -7,22 +7,55 @@ const slot=(index)=>({x:(index%columns+.5)/columns,y:Math.floor(index/columns)*s
 const printSrc=type=>assets+'robot-'+type+'-joints.png';
 const loadedImage=src=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;img.src=src;});
 const surface=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-const rigData={}; const atlas={}; const audioBuffers={};
-let audio,db,room,page=0,works=[],rooms=[],active=null,pending=null,photo,type,corners=[],cropped,busy=false;
+const rigData={}; const atlas={};
+let db,room,page=0,works=[],rooms=[],active=null,pending=null,photo,type,corners=[],cropped,busy=false;
 const cache=new Map();
 const say=message=>$('status').textContent=message;
 const ctx=$('dance').getContext('2d');
 const pageCount=()=>Math.max(1,Math.ceil(works.length/pageSize));
-function unlock(){
-  const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio)return;
-  audio??=new Audio();
-  if(audio.state==='suspended')audio.resume().catch(()=>{});
-  for(const [key,[,file]] of Object.entries(kinds)){
-    audioBuffers[key]??=fetch(assets+file).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer();}).then(x=>audio.decodeAudioData(x)).catch(()=>{delete audioBuffers[key];return null;});
-  }
+const player=new Audio();
+player.preload='auto';
+let audioReady=false,audioAttempt=0;
+// A silent 100 ms PCM clip primes the same player during the confirmation tap.
+const silence='data:audio/wav;base64,'+btoa('RIFF'+String.fromCharCode(68,3,0,0)+'WAVEfmt '+String.fromCharCode(16,0,0,0,1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0)+'data'+String.fromCharCode(32,3,0,0)+String.fromCharCode(128).repeat(800));
+function stopMusic(){
+  audioAttempt++;
+  player.pause();
 }
-document.addEventListener('pointerdown',unlock,{once:true});
+function unlock(){
+  if(audioReady||active)return;
+  const attempt=++audioAttempt;
+  player.src=silence;
+  player.play().then(()=>{
+    audioReady=true;
+    if(attempt===audioAttempt)player.pause();
+  }).catch(()=>{});
+}
+function startMusic(key,solo=null){
+  const attempt=++audioAttempt;
+  player.pause();
+  player.src=assets+kinds[key][1];
+  player.play().then(()=>{
+    if(attempt!==audioAttempt)return;
+    audioReady=true;
+    if(solo){
+      solo.start=performance.now();
+      say(pending?'次のロボットが待っています。':'');
+    }else{
+      say('聞こえない場合は、iPadとテレビの音量・出力先を確認してください。');
+      setTimeout(()=>{if(attempt===audioAttempt)player.pause();},2200);
+    }
+  }).catch(error=>{
+    if(attempt!==audioAttempt)return;
+    say(error.name==='NotAllowedError'
+      ?'音が止められました。「音の確認」をタッチしてください。'
+      :'音源を再生できません。「音の確認」で再試行してください。');
+  });
+}
+$('audio-check').onclick=()=>{
+  if(active&&!player.paused)return;
+  startMusic(active?.work.type||'grid',active);
+};
 function openDB(){
   return new Promise((resolve,reject)=>{
     const req=indexedDB.open('dance-robot',1);
@@ -40,7 +73,7 @@ function setRooms(){
   $('classroom').replaceChildren(...rooms.map(item=>new Option(item.name,item.id,item.id===room,item.id===room)));
 }
 function clearDance(){
-  if(active?.sound){try{active.sound.stop();}catch{}}
+  stopMusic();
   active=pending=null;
 }
 async function switchRoom(id){
@@ -122,18 +155,12 @@ function play(work){
     if(active.work.id!==work.id&&!pending){pending=work;update();say('次のロボットが待っています。');}
     return;
   }
-  unlock();
   const [,,bpm]=kinds[work.type],solo={work,start:performance.now(),duration:16*60000/bpm};
   active=solo;
   const index=works.findIndex(item=>item.id===work.id);
   if(index>=0)page=Math.floor(index/pageSize);
   update();warmVisible();say('');
-  audioBuffers[work.type]?.then(buffer=>{
-    if(!buffer||active!==solo||audio.state!=='running')return;
-    const elapsed=(performance.now()-solo.start)/1000;
-    if(elapsed>=buffer.duration)return;
-    solo.sound=audio.createBufferSource();solo.sound.buffer=buffer;solo.sound.connect(audio.destination);solo.sound.start(0,elapsed);
-  });
+  startMusic(work.type,solo);
 }
 function move(key,t,isSolo,col){
   const p=t*Math.PI*2,s=Math.sin(p),pulse=Math.max(0,s);
@@ -179,7 +206,7 @@ function frame(now){
   ctx.fillStyle='#27345e';ctx.beginPath();ctx.moveTo(w*.1,h*.32);ctx.lineTo(w*.9,h*.32);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
   ellipse(w*.5,h*.84,w*.25,h*.09,active?'#8c7b63':'#313f69');
   if(active){ctx.fillStyle='#ffe5a530';ctx.beginPath();ctx.moveTo(w*.45,0);ctx.lineTo(w*.55,0);ctx.lineTo(w*.75,h*.84);ctx.lineTo(w*.25,h*.84);ctx.fill();}
-  if(active&&now-active.start>=active.duration){const next=pending;active=pending=null;update();say('');if(next&&works.includes(next))play(next);else warmVisible();}
+  if(active&&now-active.start>=active.duration){const next=pending;stopMusic();active=pending=null;update();say('');if(next&&works.includes(next))play(next);else warmVisible();}
   shown().forEach((work,i)=>{
     const layers=cache.get(work.id);
     if(!Array.isArray(layers)||work===active?.work)return;
@@ -291,6 +318,7 @@ async function start(){
   requestAnimationFrame(frame);
 }
 start();
+
 
 
 
